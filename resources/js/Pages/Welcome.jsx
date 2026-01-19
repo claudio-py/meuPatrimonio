@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import ThemeToggle from '@/Components/ThemeToggle';
 
-export default function Welcome({ canLogin, canRegister }) {
+export default function Welcome({ canLogin }) {
     return (
         <>
             <Head title="Bem-vindo" />
@@ -19,22 +19,12 @@ export default function Welcome({ canLogin, canRegister }) {
                             <div className="flex items-center gap-4">
                                 <ThemeToggle />
                                 {canLogin && (
-                                    <>
-                                        <Link
-                                            href={route('login')}
-                                            className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors font-medium"
-                                        >
-                                            Entrar
-                                        </Link>
-                                        {canRegister && (
-                                            <Link
-                                                href={route('register')}
-                                                className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
-                                            >
-                                                Cadastrar
-                                            </Link>
-                                        )}
-                                    </>
+                                    <Link
+                                        href={route('login')}
+                                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+                                    >
+                                        Entrar
+                                    </Link>
                                 )}
                             </div>
                         </div>
@@ -57,16 +47,10 @@ export default function Welcome({ canLogin, canRegister }) {
                         </p>
                         <div className="flex flex-col sm:flex-row gap-4 justify-center">
                             <Link
-                                href={route('register')}
+                                href={route('login')}
                                 className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-xl font-semibold text-lg transition-all hover:scale-105 shadow-lg shadow-indigo-500/25"
                             >
-                                Começar Agora
-                            </Link>
-                            <Link
-                                href={route('login')}
-                                className="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white px-8 py-4 rounded-xl font-semibold text-lg transition-all"
-                            >
-                                Já tenho conta
+                                Acessar Sistema
                             </Link>
                         </div>
                     </div>
@@ -126,16 +110,16 @@ export default function Welcome({ canLogin, canRegister }) {
                     <div className="max-w-4xl mx-auto text-center">
                         <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl p-12">
                             <h2 className="text-3xl font-bold text-white mb-4">
-                                Pronto para organizar seu patrimônio?
+                                Sistema Privado de Gestão
                             </h2>
                             <p className="text-indigo-100 mb-8 text-lg">
-                                Comece agora mesmo a gerenciar seus itens de forma profissional.
+                                Acesso restrito a usuários autorizados. Entre em contato com o administrador para obter acesso.
                             </p>
                             <Link
-                                href={route('register')}
+                                href={route('login')}
                                 className="inline-block bg-white text-indigo-600 px-8 py-4 rounded-xl font-semibold text-lg transition-all hover:scale-105 shadow-lg"
                             >
-                                Criar Conta Grátis
+                                Acessar Sistema
                             </Link>
                         </div>
                     </div>
