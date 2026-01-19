@@ -52,13 +52,21 @@ export default function AuthenticatedLayout({ header, children }) {
                                 >
                                     Itens
                                 </NavLink>
-                                {user.role === 'admin_root' && (
-                                    <NavLink
-                                        href={route('admin.logs.index')}
-                                        active={route().current('admin.logs.*')}
-                                    >
-                                        Logs
-                                    </NavLink>
+                                {(user.role === 'super_admin' || user.role === 'admin') && (
+                                    <>
+                                        <NavLink
+                                            href={route('users.index')}
+                                            active={route().current('users.*')}
+                                        >
+                                            Usuários
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('admin.logs.index')}
+                                            active={route().current('admin.logs.*')}
+                                        >
+                                            Logs
+                                        </NavLink>
+                                    </>
                                 )}
                             </div>
                         </div>
@@ -184,13 +192,21 @@ export default function AuthenticatedLayout({ header, children }) {
                         >
                             Itens
                         </ResponsiveNavLink>
-                        {user.role === 'admin_root' && (
-                            <ResponsiveNavLink
-                                href={route('admin.logs.index')}
-                                active={route().current('admin.logs.*')}
-                            >
-                                Logs
-                            </ResponsiveNavLink>
+                        {(user.role === 'super_admin' || user.role === 'admin') && (
+                            <>
+                                <ResponsiveNavLink
+                                    href={route('users.index')}
+                                    active={route().current('users.*')}
+                                >
+                                    Usuários
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('admin.logs.index')}
+                                    active={route().current('admin.logs.*')}
+                                >
+                                    Logs
+                                </ResponsiveNavLink>
+                            </>
                         )}
                     </div>
 

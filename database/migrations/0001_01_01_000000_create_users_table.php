@@ -18,8 +18,9 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['admin_root', 'gestor_de_estoque'])->default('gestor_de_estoque');
+            $table->enum('role', ['super_admin', 'admin', 'gestor_de_estoque'])->default('gestor_de_estoque');
             $table->string('cod_funcionario', 20)->nullable();
+            $table->boolean('active')->default(true);
             $table->rememberToken();
             $table->timestamps();
             $table->softDeletes();

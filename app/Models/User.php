@@ -19,6 +19,7 @@ class User extends Authenticatable
         'password',
         'role',
         'cod_funcionario',
+        'active',
     ];
 
     protected $hidden = [
@@ -34,14 +35,39 @@ class User extends Authenticatable
         ];
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'super_admin';
+    }
+
     public function isAdmin(): bool
     {
-        return $this->role === 'admin_root';
+        return $this->role === 'admin';
+    }
+
+    public function canAccessLogs(): bool
+    {
+        return $this->isSuperAdmin() || $this->isAdmin();
+    }
+
+    public function canManageUsers(): bool
+    {
+        return $this->isSuperAdmin() || $this->isAdmin();
+    }
+
+    public function canCreateAdmin(): bool
+    {
+        return $this->isSuperAdmin();
     }
 
     public function isGestor(): bool
     {
         return $this->role === 'gestor_de_estoque';
+    }
+
+    public function isActive(): bool
+    {
+        return $this->active;
     }
 
     public function logs(): HasMany

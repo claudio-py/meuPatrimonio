@@ -13,22 +13,34 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create admin user
+        // Create super admin user (system owner)
         User::create([
-            'nome' => 'Administrador',
+            'nome' => 'Super Administrador',
             'cpf' => '000.000.000-00',
             'email' => 'admin@meupatrimonio.com',
             'password' => Hash::make('password'),
-            'role' => 'admin_root',
+            'role' => 'super_admin',
+            'active' => true,
+        ]);
+
+        // Create admin user
+        User::create([
+            'nome' => 'Administrador',
+            'cpf' => '111.111.111-11',
+            'email' => 'administrador@meupatrimonio.com',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
+            'active' => true,
         ]);
 
         // Create stock manager user
         User::create([
             'nome' => 'Gestor de Estoque',
-            'cpf' => '111.111.111-11',
+            'cpf' => '222.222.222-22',
             'email' => 'gestor@meupatrimonio.com',
             'password' => Hash::make('password'),
             'role' => 'gestor_de_estoque',
+            'active' => true,
         ]);
     }
 }
