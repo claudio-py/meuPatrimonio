@@ -2,15 +2,19 @@ import Dropdown from '@/Components/Dropdown';
 import NavLink from '@/Components/NavLink';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import ThemeToggle from '@/Components/ThemeToggle';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, usePage, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 export default function AuthenticatedLayout({ header, children }) {
-    const { auth } = usePage().props;
+    const { auth, workspace, workspaces } = usePage().props;
     const user = auth.user;
 
     const [showingNavigationDropdown, setShowingNavigationDropdown] =
         useState(false);
+
+    const switchWorkspace = (ws) => {
+        router.post(route('workspaces.switch', ws.id));
+    };
 
     return (
         <div className="min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors">
@@ -27,7 +31,50 @@ export default function AuthenticatedLayout({ header, children }) {
                                 </Link>
                             </div>
 
-                            <div className="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
+                            {/* Workspace Switcher */}
+                            {workspace && (
+                                <div className="hidden sm:flex sm:items-center sm:ms-6">
+                                    <Dropdown>
+                                        <Dropdown.Trigger>
+                                            <button
+                                                type="button"
+                                                className="inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-md bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 dark:hover:bg-indigo-800 transition"
+                                            >
+                                                <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                                </svg>
+                                                {workspace.nome}
+                                                <svg className="w-4 h-4 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </button>
+                                        </Dropdown.Trigger>
+                                        <Dropdown.Content align="left" width="56">
+                                            <div className="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                                Espaços de Trabalho
+                                            </div>
+                                            {workspaces && workspaces.map((ws) => (
+                                                <button
+                                                    key={ws.id}
+                                                    onClick={() => switchWorkspace(ws)}
+                                                    className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${
+                                                        workspace.id === ws.id ? 'bg-gray-100 dark:bg-gray-700 text-indigo-600 dark:text-indigo-400' : 'text-gray-700 dark:text-gray-300'
+                                                    }`}
+                                                >
+                                                    {ws.nome}
+                                                </button>
+                                            ))}
+                                            <div className="border-t border-gray-100 dark:border-gray-600">
+                                                <Dropdown.Link href={route('workspaces.index')}>
+                                                    Gerenciar Espaços
+                                                </Dropdown.Link>
+                                            </div>
+                                        </Dropdown.Content>
+                                    </Dropdown>
+                                </div>
+                            )}
+
+                            <div className="hidden space-x-8 sm:-my-px sm:ms-6 sm:flex">
                                 <NavLink
                                     href={route('dashboard')}
                                     active={route().current('dashboard')}
@@ -52,21 +99,21 @@ export default function AuthenticatedLayout({ header, children }) {
                                 >
                                     Itens
                                 </NavLink>
-                                {(user.role === 'super_admin' || user.role === 'admin') && (
-                                    <>
-                                        <NavLink
-                                            href={route('users.index')}
-                                            active={route().current('users.*')}
-                                        >
-                                            Usuários
-                                        </NavLink>
-                                        <NavLink
-                                            href={route('admin.logs.index')}
-                                            active={route().current('admin.logs.*')}
-                                        >
-                                            Logs
-                                        </NavLink>
-                                    </>
+                                {workspace && workspace.can_manage_users && (
+                                    <NavLink
+                                        href={route('users.index')}
+                                        active={route().current('users.*')}
+                                    >
+                                        Usuários
+                                    </NavLink>
+                                )}
+                                {workspace && workspace.can_access_logs && (
+                                    <NavLink
+                                        href={route('admin.logs.index')}
+                                        active={route().current('admin.logs.*')}
+                                    >
+                                        Logs
+                                    </NavLink>
                                 )}
                             </div>
                         </div>
@@ -167,6 +214,23 @@ export default function AuthenticatedLayout({ header, children }) {
                         ' sm:hidden'
                     }
                 >
+                    {/* Mobile workspace indicator */}
+                    {workspace && (
+                        <div className="px-4 py-2 border-b border-gray-200 dark:border-gray-600 bg-indigo-50 dark:bg-indigo-900/30">
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
+                                    {workspace.nome}
+                                </span>
+                                <Link
+                                    href={route('workspaces.index')}
+                                    className="text-xs text-indigo-600 dark:text-indigo-400 underline"
+                                >
+                                    Trocar
+                                </Link>
+                            </div>
+                        </div>
+                    )}
+
                     <div className="space-y-1 pb-3 pt-2">
                         <ResponsiveNavLink
                             href={route('dashboard')}
@@ -192,21 +256,21 @@ export default function AuthenticatedLayout({ header, children }) {
                         >
                             Itens
                         </ResponsiveNavLink>
-                        {(user.role === 'super_admin' || user.role === 'admin') && (
-                            <>
-                                <ResponsiveNavLink
-                                    href={route('users.index')}
-                                    active={route().current('users.*')}
-                                >
-                                    Usuários
-                                </ResponsiveNavLink>
-                                <ResponsiveNavLink
-                                    href={route('admin.logs.index')}
-                                    active={route().current('admin.logs.*')}
-                                >
-                                    Logs
-                                </ResponsiveNavLink>
-                            </>
+                        {workspace && workspace.can_manage_users && (
+                            <ResponsiveNavLink
+                                href={route('users.index')}
+                                active={route().current('users.*')}
+                            >
+                                Usuários
+                            </ResponsiveNavLink>
+                        )}
+                        {workspace && workspace.can_access_logs && (
+                            <ResponsiveNavLink
+                                href={route('admin.logs.index')}
+                                active={route().current('admin.logs.*')}
+                            >
+                                Logs
+                            </ResponsiveNavLink>
                         )}
                     </div>
 

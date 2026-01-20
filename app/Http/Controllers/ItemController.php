@@ -15,9 +15,12 @@ use Inertia\Response;
 
 class ItemController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $items = Item::with(['createdBy:id,nome', 'marca:id,nome', 'categorias:id,nome'])
+        $workspace = $request->attributes->get('workspace');
+        
+        $items = Item::where('workspace_id', $workspace->id)
+            ->with(['createdBy:id,nome', 'marca:id,nome', 'categorias:id,nome'])
             ->orderBy('nome')
             ->get();
 
@@ -26,10 +29,12 @@ class ItemController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        $marcas = Marca::orderBy('nome')->get(['id', 'nome']);
-        $categorias = Categoria::orderBy('nome')->get(['id', 'nome']);
+        $workspace = $request->attributes->get('workspace');
+        
+        $marcas = Marca::where('workspace_id', $workspace->id)->orderBy('nome')->get(['id', 'nome']);
+        $categorias = Categoria::where('workspace_id', $workspace->id)->orderBy('nome')->get(['id', 'nome']);
 
         return Inertia::render('Items/Create', [
             'marcas' => $marcas,
@@ -39,6 +44,8 @@ class ItemController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $workspace = $request->attributes->get('workspace');
+        
         $validated = $request->validate([
             'nome' => 'required|string|max:255',
             'descricao' => 'nullable|string',
@@ -56,6 +63,7 @@ class ItemController extends Controller
         }
 
         $item = Item::create([
+            'workspace_id' => $workspace->id,
             'nome' => $validated['nome'],
             'descricao' => $validated['descricao'] ?? null,
             'imagem' => $imagePath,
@@ -72,14 +80,20 @@ class ItemController extends Controller
         Log::registrar(Auth::id(), 'create', 'items', [
             'id' => $item->id,
             'nome' => $item->nome,
-        ]);
+        ], $workspace->id);
 
         return redirect()->route('items.index')
             ->with('success', 'Item criado com sucesso!');
     }
 
-    public function show(Item $item): Response
+    public function show(Request $request, Item $item): Response
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($item->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $item->load(['createdBy:id,nome', 'updatedBy:id,nome', 'marca:id,nome', 'categorias:id,nome']);
 
         return Inertia::render('Items/Show', [
@@ -87,11 +101,17 @@ class ItemController extends Controller
         ]);
     }
 
-    public function edit(Item $item): Response
+    public function edit(Request $request, Item $item): Response
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($item->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $item->load('categorias:id,nome');
-        $marcas = Marca::orderBy('nome')->get(['id', 'nome']);
-        $categorias = Categoria::orderBy('nome')->get(['id', 'nome']);
+        $marcas = Marca::where('workspace_id', $workspace->id)->orderBy('nome')->get(['id', 'nome']);
+        $categorias = Categoria::where('workspace_id', $workspace->id)->orderBy('nome')->get(['id', 'nome']);
 
         return Inertia::render('Items/Edit', [
             'item' => $item,
@@ -102,6 +122,12 @@ class ItemController extends Controller
 
     public function update(Request $request, Item $item): RedirectResponse
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($item->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $validated = $request->validate([
             'nome' => 'required|string|max:255',
             'descricao' => 'nullable|string',
@@ -139,14 +165,20 @@ class ItemController extends Controller
             'id' => $item->id,
             'old' => $oldData,
             'new' => $item->fresh()->load('categorias')->toArray(),
-        ]);
+        ], $workspace->id);
 
         return redirect()->route('items.index')
             ->with('success', 'Item atualizado com sucesso!');
     }
 
-    public function destroy(Item $item): RedirectResponse
+    public function destroy(Request $request, Item $item): RedirectResponse
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($item->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $itemData = $item->toArray();
 
         if ($item->imagem) {
@@ -156,7 +188,7 @@ class ItemController extends Controller
         $item->categorias()->detach();
         $item->delete();
 
-        Log::registrar(Auth::id(), 'delete', 'items', $itemData);
+        Log::registrar(Auth::id(), 'delete', 'items', $itemData, $workspace->id);
 
         return redirect()->route('items.index')
             ->with('success', 'Item excluído com sucesso!');

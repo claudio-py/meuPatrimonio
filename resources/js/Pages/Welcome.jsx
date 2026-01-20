@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import ThemeToggle from '@/Components/ThemeToggle';
 
-export default function Welcome({ canLogin }) {
+export default function Welcome({ canLogin, canRegister }) {
     return (
         <>
             <Head title="Bem-vindo" />
@@ -21,9 +21,17 @@ export default function Welcome({ canLogin }) {
                                 {canLogin && (
                                     <Link
                                         href={route('login')}
-                                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+                                        className="text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors"
                                     >
                                         Entrar
+                                    </Link>
+                                )}
+                                {canRegister && (
+                                    <Link
+                                        href={route('register')}
+                                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+                                    >
+                                        Criar Conta
                                     </Link>
                                 )}
                             </div>
@@ -42,15 +50,23 @@ export default function Welcome({ canLogin }) {
                             <br />com facilidade
                         </h1>
                         <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-10">
-                            Sistema completo para gerenciamento de itens, categorias e marcas. 
-                            Controle seu estoque com auditoria completa de todas as ações.
+                            Plataforma completa para gerenciamento de itens, categorias e marcas. 
+                            Crie seu espaço de trabalho e convide sua equipe.
                         </p>
                         <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                            {canRegister && (
+                                <Link
+                                    href={route('register')}
+                                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-xl font-semibold text-lg transition-all hover:scale-105 shadow-lg shadow-indigo-500/25"
+                                >
+                                    Começar Grátis
+                                </Link>
+                            )}
                             <Link
                                 href={route('login')}
-                                className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-xl font-semibold text-lg transition-all hover:scale-105 shadow-lg shadow-indigo-500/25"
+                                className="bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-900 dark:text-white px-8 py-4 rounded-xl font-semibold text-lg transition-all border border-gray-300 dark:border-gray-600"
                             >
-                                Acessar Sistema
+                                Já tenho conta
                             </Link>
                         </div>
                     </div>
@@ -80,12 +96,12 @@ export default function Welcome({ canLogin }) {
                             <div className="p-6 rounded-2xl bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600">
                                 <div className="w-12 h-12 bg-green-100 dark:bg-green-900/50 rounded-xl flex items-center justify-center mb-4">
                                     <svg className="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                                     </svg>
                                 </div>
-                                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">Controle de Estoque</h3>
+                                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">Espaços de Trabalho</h3>
                                 <p className="text-gray-600 dark:text-gray-400">
-                                    Gerencie valores, quantidades e imagens dos seus itens. Visualize detalhes completos de cada produto.
+                                    Crie seu espaço e convide sua equipe. Gerencie permissões com diferentes níveis de acesso.
                                 </p>
                             </div>
 
@@ -110,17 +126,27 @@ export default function Welcome({ canLogin }) {
                     <div className="max-w-4xl mx-auto text-center">
                         <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl p-12">
                             <h2 className="text-3xl font-bold text-white mb-4">
-                                Sistema Privado de Gestão
+                                Comece a organizar seu patrimônio hoje
                             </h2>
                             <p className="text-indigo-100 mb-8 text-lg">
-                                Acesso restrito a usuários autorizados. Entre em contato com o administrador para obter acesso.
+                                Crie sua conta grátis e configure seu espaço de trabalho em minutos.
                             </p>
-                            <Link
-                                href={route('login')}
-                                className="inline-block bg-white text-indigo-600 px-8 py-4 rounded-xl font-semibold text-lg transition-all hover:scale-105 shadow-lg"
-                            >
-                                Acessar Sistema
-                            </Link>
+                            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                                {canRegister && (
+                                    <Link
+                                        href={route('register')}
+                                        className="inline-block bg-white text-indigo-600 px-8 py-4 rounded-xl font-semibold text-lg transition-all hover:scale-105 shadow-lg"
+                                    >
+                                        Criar Conta Grátis
+                                    </Link>
+                                )}
+                                <Link
+                                    href={route('login')}
+                                    className="inline-block bg-transparent border-2 border-white text-white px-8 py-4 rounded-xl font-semibold text-lg transition-all hover:bg-white/10"
+                                >
+                                    Fazer Login
+                                </Link>
+                            </div>
                         </div>
                     </div>
                 </section>

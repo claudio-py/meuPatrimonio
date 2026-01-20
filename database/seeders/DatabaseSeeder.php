@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,32 +15,45 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create super admin user (system owner)
-        User::create([
-            'nome' => 'Super Administrador',
-            'cpf' => '000.000.000-00',
-            'email' => 'admin@meupatrimonio.com',
+        // Create demo user (workspace owner)
+        $owner = User::create([
+            'nome' => 'Demo User',
+            'email' => 'demo@meupatrimonio.com',
             'password' => Hash::make('password'),
-            'role' => 'super_admin',
             'active' => true,
         ]);
 
-        // Create admin user
-        User::create([
-            'nome' => 'Administrador',
-            'cpf' => '111.111.111-11',
-            'email' => 'administrador@meupatrimonio.com',
+        // Create demo workspace
+        $workspace = Workspace::create([
+            'nome' => 'Empresa Demo',
+            'slug' => 'empresa-demo-' . Str::random(6),
+            'descricao' => 'Espaço de trabalho de demonstração',
+            'owner_id' => $owner->id,
+            'active' => true,
+        ]);
+
+        // Create an admin for the workspace
+        $admin = User::create([
+            'nome' => 'Admin User',
+            'email' => 'admin@meupatrimonio.com',
             'password' => Hash::make('password'),
+            'active' => true,
+        ]);
+
+        $workspace->members()->attach($admin->id, [
             'role' => 'admin',
             'active' => true,
         ]);
 
-        // Create stock manager user
-        User::create([
-            'nome' => 'Gestor de Estoque',
-            'cpf' => '222.222.222-22',
+        // Create a gestor for the workspace
+        $gestor = User::create([
+            'nome' => 'Gestor User',
             'email' => 'gestor@meupatrimonio.com',
             'password' => Hash::make('password'),
+            'active' => true,
+        ]);
+
+        $workspace->members()->attach($gestor->id, [
             'role' => 'gestor_de_estoque',
             'active' => true,
         ]);

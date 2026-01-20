@@ -74,27 +74,41 @@ export default function Login({ status, canResetPassword }) {
                                 setData('remember', e.target.checked)
                             }
                         />
-                        <span className="ms-2 text-sm text-gray-600">
+                        <span className="ms-2 text-sm text-gray-600 dark:text-gray-400">
                             Lembrar-me
                         </span>
                     </label>
                 </div>
 
-                <div className="mt-4 flex items-center justify-end">
-                    {canResetPassword && (
-                        <Link
-                            href={route('password.request')}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                        >
-                            Esqueceu a senha?
-                        </Link>
-                    )}
+                <div className="mt-4 flex items-center justify-between">
+                    <div>
+                        {canResetPassword && (
+                            <Link
+                                href={route('password.request')}
+                                className="rounded-md text-sm text-gray-600 dark:text-gray-400 underline hover:text-gray-900 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                            >
+                                Esqueceu a senha?
+                            </Link>
+                        )}
+                    </div>
 
                     <PrimaryButton className="ms-4" disabled={processing}>
                         Entrar
                     </PrimaryButton>
                 </div>
             </form>
+
+            <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Não tem uma conta?{' '}
+                    <Link
+                        href={route('register')}
+                        className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium"
+                    >
+                        Criar conta grátis
+                    </Link>
+                </p>
+            </div>
         </GuestLayout>
     );
 }

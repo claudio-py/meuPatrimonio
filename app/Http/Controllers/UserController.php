@@ -11,21 +11,40 @@ use Inertia\Inertia;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::orderBy('nome')->paginate(15);
+        $workspace = $request->attributes->get('workspace');
+
+        // Get workspace members: owner + team members
+        $owner = $workspace->owner;
+        $members = $workspace->members()->get();
+
+        // Combine owner and members
+        $allMembers = collect([$owner])->merge($members)->map(function ($user) use ($workspace) {
+            $role = $user->id === $workspace->owner_id ? 'owner' : $user->pivot->role ?? 'gestor_de_estoque';
+            $isActive = $user->id === $workspace->owner_id ? $user->active : ($user->pivot->active ?? true);
+            
+            return [
+                'id' => $user->id,
+                'nome' => $user->nome,
+                'email' => $user->email,
+                'role' => $role,
+                'active' => $isActive,
+            ];
+        });
 
         return Inertia::render('Users/Index', [
-            'users' => $users,
+            'members' => $allMembers,
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        $workspace = $request->attributes->get('workspace');
         $currentUser = auth()->user();
         
-        // Super admin can create any role, admin can only create gestor
-        $availableRoles = $currentUser->isSuperAdmin() 
+        // Owner can create admin and gestor, admin can only create gestor
+        $availableRoles = $currentUser->isOwnerOf($workspace)
             ? ['admin', 'gestor_de_estoque']
             : ['gestor_de_estoque'];
 
@@ -36,149 +55,217 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
+        $workspace = $request->attributes->get('workspace');
         $currentUser = auth()->user();
         
+        $inviteMethod = $request->input('invite_method', 'new');
+        
         // Validate role based on current user permissions
-        $allowedRoles = $currentUser->isSuperAdmin() 
+        $allowedRoles = $currentUser->isOwnerOf($workspace)
             ? ['admin', 'gestor_de_estoque']
             : ['gestor_de_estoque'];
 
-        $validated = $request->validate([
-            'nome' => 'required|string|max:255',
-            'cpf' => 'required|string|max:14|unique:users',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'role' => ['required', Rule::in($allowedRoles)],
-            'cod_funcionario' => 'nullable|string|max:20',
-        ]);
+        if ($inviteMethod === 'existing') {
+            // Invite existing user by email
+            $validated = $request->validate([
+                'email' => 'required|string|email|max:255',
+                'role' => ['required', Rule::in($allowedRoles)],
+            ]);
 
-        // Prevent admin from creating admin users
-        if (!$currentUser->isSuperAdmin() && $validated['role'] === 'admin') {
+            $user = User::where('email', $validated['email'])->first();
+
+            if (!$user) {
+                return back()->withErrors(['email' => 'Usuário não encontrado. Verifique o email ou crie um novo usuário.']);
+            }
+
+            if ($workspace->hasMember($user)) {
+                return back()->withErrors(['email' => 'Este usuário já é membro deste espaço de trabalho.']);
+            }
+        } else {
+            // Create new user
+            $validated = $request->validate([
+                'nome' => 'required|string|max:255',
+                'email' => 'required|string|email|max:255',
+                'password' => 'required|string|min:8|confirmed',
+                'role' => ['required', Rule::in($allowedRoles)],
+            ]);
+
+            // Check if email already exists
+            $existingUser = User::where('email', $validated['email'])->first();
+            
+            if ($existingUser) {
+                if ($workspace->hasMember($existingUser)) {
+                    return back()->withErrors(['email' => 'Este usuário já é membro deste espaço de trabalho.']);
+                }
+                $user = $existingUser;
+            } else {
+                $user = User::create([
+                    'nome' => $validated['nome'],
+                    'email' => $validated['email'],
+                    'password' => Hash::make($validated['password']),
+                    'active' => true,
+                ]);
+            }
+        }
+
+        // Prevent non-owner from creating admin users
+        if (!$currentUser->isOwnerOf($workspace) && $validated['role'] === 'admin') {
             abort(403, 'Você não tem permissão para criar usuários administradores.');
         }
 
-        $user = User::create([
-            'nome' => $validated['nome'],
-            'cpf' => $validated['cpf'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
+        // Add user to workspace
+        $workspace->members()->attach($user->id, [
             'role' => $validated['role'],
-            'cod_funcionario' => $validated['cod_funcionario'],
             'active' => true,
         ]);
 
-        Log::registrar($currentUser->id, 'create', 'users', $user->toArray());
+        Log::registrar($currentUser->id, 'create', 'workspace_users', [
+            'user_id' => $user->id,
+            'role' => $validated['role'],
+        ], $workspace->id);
 
-        return redirect()->route('users.index')->with('success', 'Usuário criado com sucesso!');
+        return redirect()->route('users.index')->with('success', 'Membro adicionado com sucesso!');
     }
 
-    public function edit(User $user)
+    public function edit(Request $request, User $user)
     {
+        $workspace = $request->attributes->get('workspace');
         $currentUser = auth()->user();
 
-        // Cannot edit super_admin unless you are super_admin
-        if ($user->isSuperAdmin() && !$currentUser->isSuperAdmin()) {
-            abort(403, 'Você não tem permissão para editar este usuário.');
+        // Cannot edit owner unless you are owner
+        if ($user->id === $workspace->owner_id && $currentUser->id !== $workspace->owner_id) {
+            abort(403, 'Você não tem permissão para editar o proprietário.');
         }
 
+        // Get user's role in this workspace
+        $membership = $workspace->members()->where('user_id', $user->id)->first();
+        $userRole = $user->id === $workspace->owner_id ? 'owner' : ($membership ? $membership->pivot->role : null);
+
         // Admin cannot edit other admins
-        if ($user->isAdmin() && !$currentUser->isSuperAdmin()) {
+        if ($userRole === 'admin' && !$currentUser->isOwnerOf($workspace)) {
             abort(403, 'Você não tem permissão para editar outros administradores.');
         }
 
-        $availableRoles = $currentUser->isSuperAdmin() 
+        $availableRoles = $currentUser->isOwnerOf($workspace)
             ? ['admin', 'gestor_de_estoque']
             : ['gestor_de_estoque'];
 
         return Inertia::render('Users/Edit', [
-            'user' => $user,
+            'member' => [
+                'id' => $user->id,
+                'nome' => $user->nome,
+                'email' => $user->email,
+                'role' => $userRole,
+                'active' => $membership ? $membership->pivot->active : true,
+            ],
             'availableRoles' => $availableRoles,
         ]);
     }
 
     public function update(Request $request, User $user)
     {
+        $workspace = $request->attributes->get('workspace');
         $currentUser = auth()->user();
 
-        // Cannot edit super_admin unless you are super_admin
-        if ($user->isSuperAdmin() && !$currentUser->isSuperAdmin()) {
-            abort(403, 'Você não tem permissão para editar este usuário.');
+        $isOwner = $user->id === $workspace->owner_id;
+
+        // Cannot edit owner
+        if ($isOwner) {
+            abort(403, 'Não é possível editar o proprietário do espaço.');
         }
 
+        $membership = $workspace->members()->where('user_id', $user->id)->first();
+        
+        if (!$membership) {
+            abort(404);
+        }
+
+        $userRole = $membership->pivot->role;
+
         // Admin cannot edit other admins
-        if ($user->isAdmin() && !$currentUser->isSuperAdmin()) {
+        if ($userRole === 'admin' && !$currentUser->isOwnerOf($workspace)) {
             abort(403, 'Você não tem permissão para editar outros administradores.');
         }
 
-        $allowedRoles = $currentUser->isSuperAdmin() 
+        $allowedRoles = $currentUser->isOwnerOf($workspace)
             ? ['admin', 'gestor_de_estoque']
             : ['gestor_de_estoque'];
 
-        $rules = [
-            'nome' => 'required|string|max:255',
-            'cpf' => ['required', 'string', 'max:14', Rule::unique('users')->ignore($user->id)],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
-            'cod_funcionario' => 'nullable|string|max:20',
+        $validated = $request->validate([
+            'role' => ['required', Rule::in($allowedRoles)],
             'active' => 'required|boolean',
-        ];
+        ]);
 
-        // Only allow role change for super_admin, and not for super_admin users
-        if (!$user->isSuperAdmin()) {
-            $rules['role'] = ['required', Rule::in($allowedRoles)];
-        }
-
-        // Password is optional on update
-        if ($request->filled('password')) {
-            $rules['password'] = 'string|min:8|confirmed';
-        }
-
-        $validated = $request->validate($rules);
-
-        $updateData = [
-            'nome' => $validated['nome'],
-            'cpf' => $validated['cpf'],
-            'email' => $validated['email'],
-            'cod_funcionario' => $validated['cod_funcionario'],
+        $workspace->members()->updateExistingPivot($user->id, [
+            'role' => $validated['role'],
             'active' => $validated['active'],
-        ];
+        ]);
 
-        // Only update role if not super_admin
-        if (!$user->isSuperAdmin() && isset($validated['role'])) {
-            $updateData['role'] = $validated['role'];
-        }
+        Log::registrar($currentUser->id, 'update', 'workspace_users', [
+            'user_id' => $user->id,
+            'role' => $validated['role'],
+            'active' => $validated['active'],
+        ], $workspace->id);
 
-        if (isset($validated['password'])) {
-            $updateData['password'] = Hash::make($validated['password']);
-        }
-
-        $user->update($updateData);
-
-        Log::registrar($currentUser->id, 'update', 'users', $user->toArray());
-
-        return redirect()->route('users.index')->with('success', 'Usuário atualizado com sucesso!');
+        return redirect()->route('users.index')->with('success', 'Membro atualizado com sucesso!');
     }
 
-    public function toggleStatus(User $user)
+    public function destroy(Request $request, User $user)
     {
+        $workspace = $request->attributes->get('workspace');
         $currentUser = auth()->user();
 
-        // Cannot deactivate super_admin
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Não é possível desativar o super administrador.');
+        // Only owner can remove members
+        if (!$currentUser->isOwnerOf($workspace)) {
+            abort(403, 'Apenas o proprietário pode remover membros.');
         }
 
+        // Cannot remove owner
+        if ($user->id === $workspace->owner_id) {
+            abort(403, 'Não é possível remover o proprietário do espaço.');
+        }
+
+        $workspace->members()->detach($user->id);
+
+        Log::registrar($currentUser->id, 'remove', 'workspace_users', [
+            'user_id' => $user->id,
+            'user_email' => $user->email,
+        ], $workspace->id);
+
+        return redirect()->route('users.index')->with('success', 'Membro removido do espaço!');
+    }
+
+    public function toggleStatus(Request $request, User $user)
+    {
+        $workspace = $request->attributes->get('workspace');
+        $currentUser = auth()->user();
+
+        // Cannot deactivate owner
+        if ($user->id === $workspace->owner_id) {
+            abort(403, 'Não é possível desativar o proprietário.');
+        }
+
+        $membership = $workspace->members()->where('user_id', $user->id)->first();
+        
+        if (!$membership) {
+            abort(404);
+        }
+
+        $userRole = $membership->pivot->role;
+
         // Admin cannot deactivate other admins
-        if ($user->isAdmin() && !$currentUser->isSuperAdmin()) {
+        if ($userRole === 'admin' && !$currentUser->isOwnerOf($workspace)) {
             abort(403, 'Você não tem permissão para desativar outros administradores.');
         }
 
-        $user->update(['active' => !$user->active]);
+        $newStatus = !$membership->pivot->active;
+        $workspace->members()->updateExistingPivot($user->id, ['active' => $newStatus]);
 
-        $action = $user->active ? 'activate' : 'deactivate';
-        Log::registrar($currentUser->id, $action, 'users', $user->toArray());
+        $action = $newStatus ? 'activate' : 'deactivate';
+        Log::registrar($currentUser->id, $action, 'workspace_users', $user->toArray(), $workspace->id);
 
         return redirect()->route('users.index')->with('success', 
-            $user->active ? 'Usuário ativado com sucesso!' : 'Usuário desativado com sucesso!'
+            $newStatus ? 'Usuário ativado com sucesso!' : 'Usuário desativado com sucesso!'
         );
     }
 }

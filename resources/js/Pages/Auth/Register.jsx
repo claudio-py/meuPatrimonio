@@ -8,24 +8,11 @@ import { Head, Link, useForm } from '@inertiajs/react';
 export default function Register() {
     const { data, setData, post, processing, errors, reset } = useForm({
         nome: '',
-        cpf: '',
         email: '',
         password: '',
         password_confirmation: '',
+        workspace_nome: '',
     });
-
-    const formatCpf = (value) => {
-        const numbers = value.replace(/\D/g, '');
-        if (numbers.length <= 3) return numbers;
-        if (numbers.length <= 6) return `${numbers.slice(0, 3)}.${numbers.slice(3)}`;
-        if (numbers.length <= 9) return `${numbers.slice(0, 3)}.${numbers.slice(3, 6)}.${numbers.slice(6)}`;
-        return `${numbers.slice(0, 3)}.${numbers.slice(3, 6)}.${numbers.slice(6, 9)}-${numbers.slice(9, 11)}`;
-    };
-
-    const handleCpfChange = (e) => {
-        const formatted = formatCpf(e.target.value);
-        setData('cpf', formatted);
-    };
 
     const submit = (e) => {
         e.preventDefault();
@@ -40,8 +27,34 @@ export default function Register() {
             <Head title="Cadastro" />
 
             <form onSubmit={submit}>
+                <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <h3 className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                        Criar sua conta e espaço de trabalho
+                    </h3>
+                    <p className="mt-1 text-xs text-blue-600 dark:text-blue-400">
+                        Você será o proprietário do seu espaço e poderá convidar membros.
+                    </p>
+                </div>
+
                 <div>
-                    <InputLabel htmlFor="nome" value="Nome" />
+                    <InputLabel htmlFor="workspace_nome" value="Nome do seu Espaço de Trabalho" />
+
+                    <TextInput
+                        id="workspace_nome"
+                        name="workspace_nome"
+                        value={data.workspace_nome}
+                        className="mt-1 block w-full"
+                        placeholder="Ex: Minha Empresa"
+                        isFocused={true}
+                        onChange={(e) => setData('workspace_nome', e.target.value)}
+                        required
+                    />
+
+                    <InputError message={errors.workspace_nome} className="mt-2" />
+                </div>
+
+                <div className="mt-4">
+                    <InputLabel htmlFor="nome" value="Seu Nome" />
 
                     <TextInput
                         id="nome"
@@ -49,29 +62,11 @@ export default function Register() {
                         value={data.nome}
                         className="mt-1 block w-full"
                         autoComplete="name"
-                        isFocused={true}
                         onChange={(e) => setData('nome', e.target.value)}
                         required
                     />
 
                     <InputError message={errors.nome} className="mt-2" />
-                </div>
-
-                <div className="mt-4">
-                    <InputLabel htmlFor="cpf" value="CPF" />
-
-                    <TextInput
-                        id="cpf"
-                        name="cpf"
-                        value={data.cpf}
-                        className="mt-1 block w-full"
-                        placeholder="000.000.000-00"
-                        maxLength={14}
-                        onChange={handleCpfChange}
-                        required
-                    />
-
-                    <InputError message={errors.cpf} className="mt-2" />
                 </div>
 
                 <div className="mt-4">
@@ -136,13 +131,13 @@ export default function Register() {
                 <div className="mt-4 flex items-center justify-end">
                     <Link
                         href={route('login')}
-                        className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                        className="rounded-md text-sm text-gray-600 dark:text-gray-400 underline hover:text-gray-900 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                     >
                         Já tem cadastro?
                     </Link>
 
                     <PrimaryButton className="ms-4" disabled={processing}>
-                        Cadastrar
+                        Criar Conta
                     </PrimaryButton>
                 </div>
             </form>

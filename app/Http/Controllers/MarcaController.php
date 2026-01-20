@@ -13,9 +13,12 @@ use Inertia\Response;
 
 class MarcaController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $marcas = Marca::with(['createdBy:id,nome', 'categorias:id,nome'])
+        $workspace = $request->attributes->get('workspace');
+        
+        $marcas = Marca::where('workspace_id', $workspace->id)
+            ->with(['createdBy:id,nome', 'categorias:id,nome'])
             ->orderBy('nome')
             ->get();
 
@@ -24,9 +27,13 @@ class MarcaController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        $categorias = Categoria::orderBy('nome')->get(['id', 'nome']);
+        $workspace = $request->attributes->get('workspace');
+        
+        $categorias = Categoria::where('workspace_id', $workspace->id)
+            ->orderBy('nome')
+            ->get(['id', 'nome']);
 
         return Inertia::render('Marcas/Create', [
             'categorias' => $categorias,
@@ -35,6 +42,8 @@ class MarcaController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $workspace = $request->attributes->get('workspace');
+        
         $validated = $request->validate([
             'nome' => 'required|string|max:255',
             'categorias' => 'nullable|array',
@@ -42,6 +51,7 @@ class MarcaController extends Controller
         ]);
 
         $marca = Marca::create([
+            'workspace_id' => $workspace->id,
             'nome' => $validated['nome'],
             'created_by' => Auth::id(),
         ]);
@@ -54,16 +64,24 @@ class MarcaController extends Controller
             'id' => $marca->id,
             'nome' => $marca->nome,
             'categorias' => $validated['categorias'] ?? [],
-        ]);
+        ], $workspace->id);
 
         return redirect()->route('marcas.index')
             ->with('success', 'Marca criada com sucesso!');
     }
 
-    public function edit(Marca $marca): Response
+    public function edit(Request $request, Marca $marca): Response
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($marca->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $marca->load('categorias:id,nome');
-        $categorias = Categoria::orderBy('nome')->get(['id', 'nome']);
+        $categorias = Categoria::where('workspace_id', $workspace->id)
+            ->orderBy('nome')
+            ->get(['id', 'nome']);
 
         return Inertia::render('Marcas/Edit', [
             'marca' => $marca,
@@ -73,6 +91,12 @@ class MarcaController extends Controller
 
     public function update(Request $request, Marca $marca): RedirectResponse
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($marca->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $validated = $request->validate([
             'nome' => 'required|string|max:255',
             'categorias' => 'nullable|array',
@@ -92,20 +116,26 @@ class MarcaController extends Controller
             'id' => $marca->id,
             'old' => $oldData,
             'new' => $marca->fresh()->load('categorias')->toArray(),
-        ]);
+        ], $workspace->id);
 
         return redirect()->route('marcas.index')
             ->with('success', 'Marca atualizada com sucesso!');
     }
 
-    public function destroy(Marca $marca): RedirectResponse
+    public function destroy(Request $request, Marca $marca): RedirectResponse
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($marca->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $marcaData = $marca->load('categorias')->toArray();
         
         $marca->categorias()->detach();
         $marca->delete();
 
-        Log::registrar(Auth::id(), 'delete', 'marcas', $marcaData);
+        Log::registrar(Auth::id(), 'delete', 'marcas', $marcaData, $workspace->id);
 
         return redirect()->route('marcas.index')
             ->with('success', 'Marca excluída com sucesso!');

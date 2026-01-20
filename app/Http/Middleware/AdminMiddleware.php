@@ -10,7 +10,14 @@ class AdminMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user() || !$request->user()->canAccessLogs()) {
+        $user = $request->user();
+        $workspace = $request->attributes->get('workspace');
+
+        if (!$user || !$workspace) {
+            abort(403, 'Acesso não autorizado.');
+        }
+
+        if (!$user->canAccessLogs($workspace)) {
             abort(403, 'Acesso não autorizado.');
         }
 

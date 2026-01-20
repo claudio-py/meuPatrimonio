@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Workspace;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -29,11 +30,50 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $workspace = null;
+
+        if ($user) {
+            // Get workspace from session or user's first workspace
+            $workspaceId = session('current_workspace_id');
+            if ($workspaceId) {
+                $workspace = Workspace::find($workspaceId);
+                // Verify user has access
+                if ($workspace && !$workspace->hasMember($user)) {
+                    $workspace = null;
+                }
+            }
+            
+            if (!$workspace) {
+                $workspace = $user->allWorkspaces()->first();
+                if ($workspace) {
+                    session(['current_workspace_id' => $workspace->id]);
+                }
+            }
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
             ],
+            'workspace' => $workspace ? [
+                'id' => $workspace->id,
+                'nome' => $workspace->nome,
+                'slug' => $workspace->slug,
+                'is_owner' => $user && $workspace->owner_id === $user->id,
+                'role' => $user ? $user->getRoleInWorkspace($workspace) : null,
+                'can_manage_users' => $user && $user->canManageUsers($workspace),
+                'can_access_logs' => $user && $user->canAccessLogs($workspace),
+            ] : null,
+            'workspaces' => $user ? $user->allWorkspaces()->map(function ($ws) {
+                return [
+                    'id' => $ws->id,
+                    'nome' => $ws->nome,
+                    'slug' => $ws->slug,
+                    'role' => $ws->role ?? 'gestor_de_estoque',
+                ];
+            }) : [],
         ];
     }
 }

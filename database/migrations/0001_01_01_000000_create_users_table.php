@@ -14,11 +14,10 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('nome');
-            $table->string('cpf', 14)->unique();
+            $table->string('cpf', 14)->unique()->nullable();
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['super_admin', 'admin', 'gestor_de_estoque'])->default('gestor_de_estoque');
             $table->string('cod_funcionario', 20)->nullable();
             $table->boolean('active')->default(true);
             $table->rememberToken();

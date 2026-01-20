@@ -12,7 +12,10 @@ class AdminLogController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = Log::with('user:id,nome')
+        $workspace = $request->attributes->get('workspace');
+        
+        $query = Log::where('workspace_id', $workspace->id)
+            ->with('user:id,nome')
             ->orderByDesc('action_timestamp');
 
         if ($request->filled('user_id')) {
@@ -28,7 +31,13 @@ class AdminLogController extends Controller
         }
 
         $logs = $query->paginate(50);
-        $users = User::orderBy('nome')->get(['id', 'nome']);
+        
+        // Get workspace members for filter
+        $owner = $workspace->owner;
+        $members = $workspace->members()->get();
+        $users = collect([$owner])->merge($members)->unique('id')->map(function ($user) {
+            return ['id' => $user->id, 'nome' => $user->nome];
+        });
 
         return Inertia::render('Admin/Logs/Index', [
             'logs' => $logs,
@@ -37,8 +46,14 @@ class AdminLogController extends Controller
         ]);
     }
 
-    public function show(Log $log): Response
+    public function show(Request $request, Log $log): Response
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($log->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $log->load('user:id,nome');
 
         return Inertia::render('Admin/Logs/Show', [

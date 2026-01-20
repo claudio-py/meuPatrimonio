@@ -14,10 +14,16 @@ class Marca extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'workspace_id',
         'nome',
         'created_by',
         'updated_by',
     ];
+
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
+    }
 
     public function createdBy(): BelongsTo
     {

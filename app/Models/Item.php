@@ -13,6 +13,7 @@ class Item extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'workspace_id',
         'nome',
         'descricao',
         'imagem',
@@ -29,6 +30,11 @@ class Item extends Model
             'valor' => 'decimal:2',
             'estoque' => 'integer',
         ];
+    }
+
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
     }
 
     public function marca(): BelongsTo

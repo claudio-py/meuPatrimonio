@@ -12,9 +12,12 @@ use Inertia\Response;
 
 class CategoriaController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $categorias = Categoria::with('createdBy:id,nome')
+        $workspace = $request->attributes->get('workspace');
+        
+        $categorias = Categoria::where('workspace_id', $workspace->id)
+            ->with('createdBy:id,nome')
             ->orderBy('nome')
             ->get();
 
@@ -30,11 +33,14 @@ class CategoriaController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $workspace = $request->attributes->get('workspace');
+        
         $validated = $request->validate([
             'nome' => 'required|string|max:255',
         ]);
 
         $categoria = Categoria::create([
+            'workspace_id' => $workspace->id,
             'nome' => $validated['nome'],
             'created_by' => Auth::id(),
         ]);
@@ -42,14 +48,20 @@ class CategoriaController extends Controller
         Log::registrar(Auth::id(), 'create', 'categorias', [
             'id' => $categoria->id,
             'nome' => $categoria->nome,
-        ]);
+        ], $workspace->id);
 
         return redirect()->route('categorias.index')
             ->with('success', 'Categoria criada com sucesso!');
     }
 
-    public function edit(Categoria $categoria): Response
+    public function edit(Request $request, Categoria $categoria): Response
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($categoria->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         return Inertia::render('Categorias/Edit', [
             'categoria' => $categoria,
         ]);
@@ -57,6 +69,12 @@ class CategoriaController extends Controller
 
     public function update(Request $request, Categoria $categoria): RedirectResponse
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($categoria->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $validated = $request->validate([
             'nome' => 'required|string|max:255',
         ]);
@@ -72,19 +90,25 @@ class CategoriaController extends Controller
             'id' => $categoria->id,
             'old' => $oldData,
             'new' => $categoria->fresh()->toArray(),
-        ]);
+        ], $workspace->id);
 
         return redirect()->route('categorias.index')
             ->with('success', 'Categoria atualizada com sucesso!');
     }
 
-    public function destroy(Categoria $categoria): RedirectResponse
+    public function destroy(Request $request, Categoria $categoria): RedirectResponse
     {
+        $workspace = $request->attributes->get('workspace');
+        
+        if ($categoria->workspace_id !== $workspace->id) {
+            abort(403);
+        }
+
         $categoriaData = $categoria->toArray();
         
         $categoria->delete();
 
-        Log::registrar(Auth::id(), 'delete', 'categorias', $categoriaData);
+        Log::registrar(Auth::id(), 'delete', 'categorias', $categoriaData, $workspace->id);
 
         return redirect()->route('categorias.index')
             ->with('success', 'Categoria excluída com sucesso!');

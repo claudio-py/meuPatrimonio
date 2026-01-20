@@ -10,6 +10,7 @@ class Log extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'workspace_id',
         'user_id',
         'action_type',
         'action_table',
@@ -25,18 +26,25 @@ class Log extends Model
         ];
     }
 
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public static function registrar(int $userId, string $actionType, ?string $actionTable = null, ?array $actionData = null): self
+    public static function registrar(int $userId, string $actionType, ?string $actionTable = null, ?array $actionData = null, ?int $workspaceId = null): self
     {
         return self::create([
+            'workspace_id' => $workspaceId,
             'user_id' => $userId,
             'action_type' => $actionType,
             'action_table' => $actionTable,
             'action_data' => $actionData,
+            'action_timestamp' => now(),
         ]);
     }
 }
