@@ -1,59 +1,253 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# MeuPatrimônio
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A **Multi-Tenant Property/Inventory Management Platform** where users can self-register, create their own workspaces, and manage team members with hierarchical roles. All data is isolated per workspace with complete audit logging.
 
-## About Laravel
+## 📋 Overview
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+MeuPatrimônio is a modern inventory management system designed for organizations that need to track assets, manage brands and categories, and maintain complete audit trails. Built with a multi-tenant architecture, each workspace operates independently with its own users, items, and configurations.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### Key Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Multi-tenant workspaces** with complete data isolation
+- **Hierarchical role system** (Owner → Admin → Gestor de Estoque)
+- **Invitation-based team management** with realtime user search
+- **Flexible item categorization** with many-to-many relationships
+- **Complete audit logging** of all user actions
+- **Dark/Light theme** support
+- **Soft delete** for data preservation
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## 🏗️ Architecture
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Multi-Tenancy Model
 
-## Laravel Sponsors
+```
+┌─────────────────────────────────────────────────────────┐
+│                      Platform                            │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐     │
+│  │ Workspace A │  │ Workspace B │  │ Workspace C │     │
+│  │ ┌─────────┐ │  │ ┌─────────┐ │  │ ┌─────────┐ │     │
+│  │ │ Users   │ │  │ │ Users   │ │  │ │ Users   │ │     │
+│  │ │ Items   │ │  │ │ Items   │ │  │ │ Items   │ │     │
+│  │ │ Brands  │ │  │ │ Brands  │ │  │ │ Brands  │ │     │
+│  │ │ Logs    │ │  │ │ Logs    │ │  │ │ Logs    │ │     │
+│  │ └─────────┘ │  │ └─────────┘ │  │ └─────────┘ │     │
+│  └─────────────┘  └─────────────┘  └─────────────┘     │
+└─────────────────────────────────────────────────────────┘
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### Role Hierarchy
 
-### Premium Partners
+| Role | Permissions |
+|------|-------------|
+| `owner` | Full access, invite admin & gestor, access logs, delete workspace |
+| `admin` | Invite only gestor users, access logs, cannot manage admins |
+| `gestor_de_estoque` | Items, categories, brands CRUD only |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+## 🛠️ Tech Stack
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Backend
 
-## Code of Conduct
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| PHP | 8.4+ | Runtime |
+| Laravel | 12.x | Web framework |
+| Inertia.js | 2.x | Server-side rendering adapter |
+| Laravel Sanctum | 4.x | Authentication |
+| SQLite | 3.x | Database (default) |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Frontend
 
-## Security Vulnerabilities
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| React | 18.2.x | UI library |
+| Tailwind CSS | 4.x | Styling |
+| Headless UI | 2.x | Accessible components |
+| Chart.js | 4.5.x | Data visualization |
+| Vite | 7.x | Build tool |
+| Ziggy | 2.x | Laravel routes in JS |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Infrastructure
 
-## License
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| Docker | 20.x+ | Containerization |
+| Apache | 2.4.x | Web server |
+| Node.js | 18.x+ | Build tooling |
+| Composer | 2.x | PHP dependencies |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## 🚀 Getting Started
+
+### Option 1: Docker (Recommended)
+
+```bash
+# Build and run the container
+docker compose up -d --build
+
+# Access the application
+open http://localhost:8080
+
+# Seed demo data (optional)
+docker compose exec app php artisan db:seed
+```
+
+### Option 2: Local Development
+
+```bash
+# Install PHP dependencies
+composer install
+
+# Copy environment file
+cp .env.example .env
+
+# Generate application key
+php artisan key:generate
+
+# Create SQLite database
+touch database/database.sqlite
+
+# Run migrations and seed demo data
+php artisan migrate:fresh --seed
+
+# Create storage link
+php artisan storage:link
+
+# Install Node.js dependencies
+npm install
+
+# Build frontend assets
+npm run build
+
+# Start development server
+composer dev
+# Or manually: php artisan serve & npm run dev
+```
+
+---
+
+## 🔧 Build & Run Commands
+
+### Development
+
+```bash
+# Start all dev services (server, queue, logs, vite)
+composer dev
+
+# Run tests
+composer test
+
+# Build frontend for production
+npm run build
+```
+
+### Docker
+
+```bash
+# Build image
+docker compose build
+
+# Start container
+docker compose up -d
+
+# View logs
+docker compose logs -f app
+
+# Stop container
+docker compose down
+
+# Reset database
+docker compose exec app php artisan migrate:fresh --seed
+```
+
+---
+
+## 👤 Demo Users
+
+After seeding, use these credentials:
+
+| Email | Password | Role |
+|-------|----------|------|
+| demo@meupatrimonio.com | password | Owner |
+| admin@meupatrimonio.com | password | Admin |
+| gestor@meupatrimonio.com | password | Gestor de Estoque |
+
+---
+
+## 📁 Project Structure
+
+```
+├── app/
+│   ├── Http/Controllers/       # API & Web controllers
+│   ├── Models/                 # Eloquent models
+│   └── Http/Middleware/        # WorkspaceMiddleware, AdminMiddleware
+├── database/
+│   ├── migrations/             # 11 migration files
+│   └── seeders/                # Demo data seeders
+├── resources/js/
+│   ├── Pages/                  # React page components
+│   ├── Components/             # Reusable React components
+│   └── Contexts/               # Theme context
+├── routes/
+│   └── web.php                 # All application routes
+├── Dockerfile                  # PHP 8.2 Apache container
+├── docker-compose.yml          # Docker orchestration
+└── projectModel/               # Design documentation
+```
+
+---
+
+## ⚠️ Potential Issues & Troubleshooting
+
+### Docker
+
+| Issue | Solution |
+|-------|----------|
+| Port 8080 already in use | Change port in `docker-compose.yml` |
+| Permission denied on storage | Run `chmod -R 755 storage bootstrap/cache` |
+| Database locked | Restart container: `docker compose restart` |
+
+### Local Development
+
+| Issue | Solution |
+|-------|----------|
+| `APP_KEY` not set | Run `php artisan key:generate` |
+| SQLite not found | Run `touch database/database.sqlite` |
+| Vite assets not loading | Run `npm run build` or `npm run dev` |
+| Session errors | Ensure `SESSION_DRIVER=database` and run migrations |
+
+### General
+
+| Issue | Solution |
+|-------|----------|
+| Blank page after login | Clear cache: `php artisan optimize:clear` |
+| Storage link error | Run `php artisan storage:link` |
+| 419 Page Expired | Clear browser cookies or regenerate CSRF token |
+
+---
+
+## 📊 Database Schema
+
+The application uses 11 tables:
+
+- `users` - Global user accounts
+- `workspaces` - Tenant containers
+- `workspace_user` - Membership with roles
+- `workspace_invitations` - Pending team invites
+- `logs` - Centralized audit logging
+- `marcas` - Brands (per workspace)
+- `categorias` - Categories (per workspace)
+- `marca_categoria` - Brand ↔ Category relationship
+- `items` - Inventory items (per workspace)
+- `item_categoria` - Item ↔ Category relationship
+- `sessions` - Laravel sessions
+
+---
+
+## 📄 License
+
+This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
