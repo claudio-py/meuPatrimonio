@@ -22,6 +22,7 @@ class WorkspaceController extends Controller
                     'nome' => $workspace->nome,
                     'slug' => $workspace->slug,
                     'descricao' => $workspace->descricao,
+                    'active' => $workspace->active,
                     'role' => $user->getRoleInWorkspace($workspace),
                     'is_owner' => $user->isOwnerOf($workspace),
                     'members_count' => $workspace->members()->count() + 1, // +1 for owner

@@ -66,12 +66,12 @@ class HandleInertiaRequests extends Middleware
                 'can_manage_users' => $user && $user->canManageUsers($workspace),
                 'can_access_logs' => $user && $user->canAccessLogs($workspace),
             ] : null,
-            'workspaces' => $user ? $user->allWorkspaces()->map(function ($ws) {
+            'workspaces' => $user ? $user->allWorkspaces()->map(function ($ws) use ($user) {
                 return [
                     'id' => $ws->id,
                     'nome' => $ws->nome,
                     'slug' => $ws->slug,
-                    'role' => $ws->role ?? 'gestor_de_estoque',
+                    'role' => $user->getRoleInWorkspace($ws),
                 ];
             }) : [],
         ];
