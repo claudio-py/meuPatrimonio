@@ -8,6 +8,7 @@ use App\Http\Controllers\AdminLogController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MasterAdminController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -19,6 +20,11 @@ Route::get('/', function () {
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
     ]);
+});
+
+// Master Admin routes (platform owner only)
+Route::middleware(['auth', 'master_admin'])->prefix('master-admin')->name('master-admin.')->group(function () {
+    Route::get('/dashboard', [MasterAdminController::class, 'dashboard'])->name('dashboard');
 });
 
 // Workspace management (requires auth but not workspace context)

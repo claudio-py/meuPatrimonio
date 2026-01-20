@@ -190,6 +190,14 @@ export default function AuthenticatedLayout({ header, children }) {
                                                 </span>
                                             )}
                                         </Dropdown.Link>
+                                        {auth.is_master_admin && (
+                                            <Dropdown.Link
+                                                href={route('master-admin.dashboard')}
+                                                className="text-purple-600 dark:text-purple-400"
+                                            >
+                                                ⚡ Master Admin
+                                            </Dropdown.Link>
+                                        )}
                                         <Dropdown.Link
                                             href={route('logout')}
                                             method="post"
@@ -350,6 +358,11 @@ export default function AuthenticatedLayout({ header, children }) {
                                     </span>
                                 )}
                             </ResponsiveNavLink>
+                            {auth.is_master_admin && (
+                                <ResponsiveNavLink href={route('master-admin.dashboard')}>
+                                    ⚡ Master Admin
+                                </ResponsiveNavLink>
+                            )}
                             <ResponsiveNavLink
                                 method="post"
                                 href={route('logout')}

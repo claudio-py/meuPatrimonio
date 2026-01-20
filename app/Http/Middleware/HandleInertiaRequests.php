@@ -63,6 +63,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => [
                 'user' => $user,
+                'is_master_admin' => $user ? $user->is_master_admin : false,
             ],
             'workspace' => $workspace ? [
                 'id' => $workspace->id,
