@@ -1,7 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
-export default function Index({ members }) {
+export default function Index({ members, pendingInvites }) {
     const { workspace } = usePage().props;
 
     const getRoleName = (role) => {
@@ -53,6 +53,12 @@ export default function Index({ members }) {
         }
     };
 
+    const handleCancelInvite = (invite) => {
+        if (confirm(`Deseja cancelar o convite para ${invite.email}?`)) {
+            router.delete(route('invitations.cancel', invite.id));
+        }
+    };
+
     return (
         <AuthenticatedLayout
             header={
@@ -70,7 +76,7 @@ export default function Index({ members }) {
                             href={route('users.create')}
                             className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded"
                         >
-                            Adicionar Membro
+                            Convidar Membro
                         </Link>
                     )}
                 </div>
@@ -79,9 +85,54 @@ export default function Index({ members }) {
             <Head title="Membros" />
 
             <div className="py-12">
-                <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl sm:px-6 lg:px-8 space-y-6">
+                    {/* Pending Invitations */}
+                    {pendingInvites && pendingInvites.length > 0 && (
+                        <div className="overflow-hidden bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 shadow-sm sm:rounded-lg">
+                            <div className="p-6">
+                                <h3 className="text-lg font-medium text-yellow-800 dark:text-yellow-200 mb-4">
+                                    Convites Pendentes ({pendingInvites.length})
+                                </h3>
+                                <div className="space-y-3">
+                                    {pendingInvites.map((invite) => (
+                                        <div
+                                            key={invite.id}
+                                            className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-yellow-200 dark:border-yellow-800"
+                                        >
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-10 h-10 rounded-full bg-yellow-100 dark:bg-yellow-900 flex items-center justify-center">
+                                                    <svg className="w-5 h-5 text-yellow-600 dark:text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                    </svg>
+                                                </div>
+                                                <div>
+                                                    <p className="font-medium text-gray-900 dark:text-gray-100">
+                                                        {invite.nome}
+                                                    </p>
+                                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                                        {invite.email} • {getRoleName(invite.role)} • {invite.created_at}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button
+                                                onClick={() => handleCancelInvite(invite)}
+                                                className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 text-sm font-medium"
+                                            >
+                                                Cancelar
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Members Table */}
                     <div className="overflow-hidden bg-white dark:bg-gray-800 shadow-sm dark:shadow-gray-700/50 sm:rounded-lg">
                         <div className="p-6">
+                            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
+                                Membros Ativos ({members.length})
+                            </h3>
                             {members.length === 0 ? (
                                 <p className="text-gray-500 dark:text-gray-400">Nenhum membro neste espaço.</p>
                             ) : (

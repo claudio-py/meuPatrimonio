@@ -6,7 +6,7 @@ import { Link, usePage, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 export default function AuthenticatedLayout({ header, children }) {
-    const { auth, workspace, workspaces } = usePage().props;
+    const { auth, workspace, workspaces, pendingInvitationsCount, flash } = usePage().props;
     const user = auth.user;
 
     const [showingNavigationDropdown, setShowingNavigationDropdown] =
@@ -18,6 +18,18 @@ export default function AuthenticatedLayout({ header, children }) {
 
     return (
         <div className="min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors">
+            {/* Flash Messages */}
+            {flash?.success && (
+                <div className="fixed top-4 right-4 z-50 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg animate-fade-in">
+                    {flash.success}
+                </div>
+            )}
+            {flash?.error && (
+                <div className="fixed top-4 right-4 z-50 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg animate-fade-in">
+                    {flash.error}
+                </div>
+            )}
+
             <nav className="border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="flex h-16 justify-between">
@@ -120,6 +132,22 @@ export default function AuthenticatedLayout({ header, children }) {
 
                         <div className="hidden sm:ms-6 sm:flex sm:items-center gap-4">
                             <ThemeToggle />
+
+                            {/* Notification Bell */}
+                            <Link
+                                href={route('invitations.index')}
+                                className="relative p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                </svg>
+                                {pendingInvitationsCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                                        {pendingInvitationsCount > 9 ? '9+' : pendingInvitationsCount}
+                                    </span>
+                                )}
+                            </Link>
+
                             <div className="relative">
                                 <Dropdown>
                                     <Dropdown.Trigger>
@@ -153,6 +181,16 @@ export default function AuthenticatedLayout({ header, children }) {
                                             Perfil
                                         </Dropdown.Link>
                                         <Dropdown.Link
+                                            href={route('invitations.index')}
+                                        >
+                                            Convites
+                                            {pendingInvitationsCount > 0 && (
+                                                <span className="ml-2 bg-red-500 text-white text-xs rounded-full px-2 py-0.5">
+                                                    {pendingInvitationsCount}
+                                                </span>
+                                            )}
+                                        </Dropdown.Link>
+                                        <Dropdown.Link
                                             href={route('logout')}
                                             method="post"
                                             as="button"
@@ -166,6 +204,22 @@ export default function AuthenticatedLayout({ header, children }) {
 
                         <div className="-me-2 flex items-center gap-2 sm:hidden">
                             <ThemeToggle />
+                            
+                            {/* Mobile Notification Bell */}
+                            <Link
+                                href={route('invitations.index')}
+                                className="relative p-2 text-gray-500 dark:text-gray-400"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                </svg>
+                                {pendingInvitationsCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-4 w-4 flex items-center justify-center">
+                                        {pendingInvitationsCount > 9 ? '9+' : pendingInvitationsCount}
+                                    </span>
+                                )}
+                            </Link>
+
                             <button
                                 onClick={() =>
                                     setShowingNavigationDropdown(
@@ -287,6 +341,14 @@ export default function AuthenticatedLayout({ header, children }) {
                         <div className="mt-3 space-y-1">
                             <ResponsiveNavLink href={route('profile.edit')}>
                                 Perfil
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink href={route('invitations.index')}>
+                                Convites
+                                {pendingInvitationsCount > 0 && (
+                                    <span className="ml-2 bg-red-500 text-white text-xs rounded-full px-2 py-0.5">
+                                        {pendingInvitationsCount}
+                                    </span>
+                                )}
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 method="post"

@@ -4,18 +4,20 @@ import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 export default function Create({ availableRoles }) {
     const { workspace } = usePage().props;
-    const [inviteMethod, setInviteMethod] = useState('new'); // 'new' or 'existing'
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchResults, setSearchResults] = useState([]);
+    const [isSearching, setIsSearching] = useState(false);
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [showDropdown, setShowDropdown] = useState(false);
+    const searchTimeout = useRef(null);
+    const dropdownRef = useRef(null);
 
-    const { data, setData, post, processing, errors } = useForm({
-        invite_method: 'new',
-        nome: '',
-        email: '',
-        password: '',
-        password_confirmation: '',
+    const { data, setData, post, processing, errors, reset } = useForm({
+        user_id: '',
         role: availableRoles[0] || 'gestor_de_estoque',
     });
 
@@ -27,140 +29,178 @@ export default function Create({ availableRoles }) {
         return roles[role] || role;
     };
 
-    const handleMethodChange = (method) => {
-        setInviteMethod(method);
-        setData('invite_method', method);
+    // Search users when query changes
+    useEffect(() => {
+        if (searchQuery.length < 3) {
+            setSearchResults([]);
+            setShowDropdown(false);
+            return;
+        }
+
+        // Debounce search
+        if (searchTimeout.current) {
+            clearTimeout(searchTimeout.current);
+        }
+
+        searchTimeout.current = setTimeout(async () => {
+            setIsSearching(true);
+            try {
+                const response = await fetch(route('users.search') + `?q=${encodeURIComponent(searchQuery)}`);
+                const users = await response.json();
+                setSearchResults(users);
+                setShowDropdown(users.length > 0);
+            } catch (error) {
+                console.error('Search error:', error);
+                setSearchResults([]);
+            } finally {
+                setIsSearching(false);
+            }
+        }, 300);
+
+        return () => {
+            if (searchTimeout.current) {
+                clearTimeout(searchTimeout.current);
+            }
+        };
+    }, [searchQuery]);
+
+    // Close dropdown on outside click
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setShowDropdown(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const selectUser = (user) => {
+        setSelectedUser(user);
+        setData('user_id', user.id);
+        setSearchQuery(user.email);
+        setShowDropdown(false);
+    };
+
+    const clearSelection = () => {
+        setSelectedUser(null);
+        setData('user_id', '');
+        setSearchQuery('');
+        setSearchResults([]);
     };
 
     const submit = (e) => {
         e.preventDefault();
-        post(route('users.store'));
+        post(route('users.invite'), {
+            onSuccess: () => {
+                reset();
+                setSelectedUser(null);
+                setSearchQuery('');
+            },
+        });
     };
 
     return (
         <AuthenticatedLayout
             header={
                 <h2 className="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                    Adicionar Membro
+                    Convidar Membro
                 </h2>
             }
         >
-            <Head title="Adicionar Membro" />
+            <Head title="Convidar Membro" />
 
             <div className="py-12">
                 <div className="mx-auto max-w-2xl sm:px-6 lg:px-8">
                     <div className="overflow-hidden bg-white dark:bg-gray-800 shadow-sm dark:shadow-gray-700/50 sm:rounded-lg">
                         <div className="p-6">
-                            {/* Method Selection */}
-                            <div className="mb-6">
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                                    Como adicionar membro?
-                                </label>
-                                <div className="flex gap-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleMethodChange('new')}
-                                        className={`flex-1 p-4 rounded-lg border-2 text-left transition ${
-                                            inviteMethod === 'new'
-                                                ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20'
-                                                : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'
-                                        }`}
-                                    >
-                                        <span className="font-medium text-gray-900 dark:text-gray-100">Criar novo usuário</span>
-                                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                            Cadastrar uma nova pessoa no sistema
-                                        </p>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleMethodChange('existing')}
-                                        className={`flex-1 p-4 rounded-lg border-2 text-left transition ${
-                                            inviteMethod === 'existing'
-                                                ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20'
-                                                : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'
-                                        }`}
-                                    >
-                                        <span className="font-medium text-gray-900 dark:text-gray-100">Convidar existente</span>
-                                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                            Adicionar usuário já cadastrado pelo email
-                                        </p>
-                                    </button>
-                                </div>
+                            <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800">
+                                <p className="text-sm text-blue-700 dark:text-blue-300">
+                                    <strong>Nota:</strong> Você só pode convidar usuários que já possuem conta na plataforma. 
+                                    O usuário receberá uma notificação e poderá aceitar ou recusar o convite.
+                                </p>
                             </div>
 
                             <form onSubmit={submit} className="space-y-6">
-                                {inviteMethod === 'new' ? (
-                                    <>
-                                        <div>
-                                            <InputLabel htmlFor="nome" value="Nome" />
-                                            <TextInput
-                                                id="nome"
-                                                type="text"
-                                                className="mt-1 block w-full"
-                                                value={data.nome}
-                                                onChange={(e) => setData('nome', e.target.value)}
-                                                required
-                                            />
-                                            <InputError message={errors.nome} className="mt-2" />
+                                {/* User Search */}
+                                <div ref={dropdownRef} className="relative">
+                                    <InputLabel htmlFor="email" value="Buscar usuário por email" />
+                                    
+                                    {selectedUser ? (
+                                        <div className="mt-1 flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/30 border border-green-300 dark:border-green-700 rounded-md">
+                                            <div>
+                                                <p className="font-medium text-green-800 dark:text-green-200">
+                                                    {selectedUser.nome}
+                                                </p>
+                                                <p className="text-sm text-green-600 dark:text-green-400">
+                                                    {selectedUser.email}
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={clearSelection}
+                                                className="text-green-600 dark:text-green-400 hover:text-green-800 dark:hover:text-green-200"
+                                            >
+                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                            </button>
                                         </div>
+                                    ) : (
+                                        <>
+                                            <div className="relative mt-1">
+                                                <TextInput
+                                                    id="email"
+                                                    type="text"
+                                                    className="block w-full"
+                                                    value={searchQuery}
+                                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                                    placeholder="Digite pelo menos 3 caracteres..."
+                                                    autoComplete="off"
+                                                />
+                                                {isSearching && (
+                                                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                                        <svg className="animate-spin h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24">
+                                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                        </svg>
+                                                    </div>
+                                                )}
+                                            </div>
 
-                                        <div>
-                                            <InputLabel htmlFor="email" value="Email" />
-                                            <TextInput
-                                                id="email"
-                                                type="email"
-                                                className="mt-1 block w-full"
-                                                value={data.email}
-                                                onChange={(e) => setData('email', e.target.value)}
-                                                required
-                                            />
-                                            <InputError message={errors.email} className="mt-2" />
-                                        </div>
+                                            {/* Search Results Dropdown */}
+                                            {showDropdown && (
+                                                <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-auto">
+                                                    {searchResults.map((user) => (
+                                                        <button
+                                                            key={user.id}
+                                                            type="button"
+                                                            onClick={() => selectUser(user)}
+                                                            className="w-full text-left px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-600 border-b border-gray-100 dark:border-gray-600 last:border-b-0"
+                                                        >
+                                                            <p className="font-medium text-gray-900 dark:text-gray-100">
+                                                                {user.nome}
+                                                            </p>
+                                                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                                                                {user.email}
+                                                            </p>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
 
-                                        <div>
-                                            <InputLabel htmlFor="password" value="Senha" />
-                                            <TextInput
-                                                id="password"
-                                                type="password"
-                                                className="mt-1 block w-full"
-                                                value={data.password}
-                                                onChange={(e) => setData('password', e.target.value)}
-                                                required
-                                            />
-                                            <InputError message={errors.password} className="mt-2" />
-                                        </div>
+                                            {searchQuery.length >= 3 && !isSearching && searchResults.length === 0 && (
+                                                <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                                                    Nenhum usuário encontrado com este email.
+                                                </p>
+                                            )}
+                                        </>
+                                    )}
+                                    
+                                    <InputError message={errors.user_id} className="mt-2" />
+                                </div>
 
-                                        <div>
-                                            <InputLabel htmlFor="password_confirmation" value="Confirmar Senha" />
-                                            <TextInput
-                                                id="password_confirmation"
-                                                type="password"
-                                                className="mt-1 block w-full"
-                                                value={data.password_confirmation}
-                                                onChange={(e) => setData('password_confirmation', e.target.value)}
-                                                required
-                                            />
-                                        </div>
-                                    </>
-                                ) : (
-                                    <div>
-                                        <InputLabel htmlFor="email" value="Email do usuário existente" />
-                                        <TextInput
-                                            id="email"
-                                            type="email"
-                                            className="mt-1 block w-full"
-                                            value={data.email}
-                                            onChange={(e) => setData('email', e.target.value)}
-                                            placeholder="usuario@email.com"
-                                            required
-                                        />
-                                        <InputError message={errors.email} className="mt-2" />
-                                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                                            O usuário será adicionado ao espaço "{workspace.nome}"
-                                        </p>
-                                    </div>
-                                )}
-
+                                {/* Role Selection */}
                                 <div>
                                     <InputLabel htmlFor="role" value="Cargo no espaço" />
                                     <select
@@ -177,8 +217,14 @@ export default function Create({ availableRoles }) {
                                         ))}
                                     </select>
                                     <InputError message={errors.role} className="mt-2" />
+                                    <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                                        {data.role === 'admin' 
+                                            ? 'Administradores podem gerenciar outros usuários (exceto admins) e ver logs.'
+                                            : 'Gestores podem gerenciar categorias, marcas e itens.'}
+                                    </p>
                                 </div>
 
+                                {/* Submit */}
                                 <div className="flex items-center justify-end gap-4">
                                     <Link
                                         href={route('users.index')}
@@ -186,8 +232,8 @@ export default function Create({ availableRoles }) {
                                     >
                                         Cancelar
                                     </Link>
-                                    <PrimaryButton disabled={processing}>
-                                        {inviteMethod === 'new' ? 'Criar e Adicionar' : 'Adicionar ao Espaço'}
+                                    <PrimaryButton disabled={processing || !selectedUser}>
+                                        Enviar Convite
                                     </PrimaryButton>
                                 </div>
                             </form>

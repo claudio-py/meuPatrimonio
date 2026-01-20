@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Log;
 use App\Models\User;
+use App\Models\WorkspaceInvitation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -33,8 +33,25 @@ class UserController extends Controller
             ];
         });
 
+        // Get pending invitations for this workspace
+        $pendingInvites = WorkspaceInvitation::with('user')
+            ->where('workspace_id', $workspace->id)
+            ->where('status', 'pending')
+            ->get()
+            ->map(function ($invite) {
+                return [
+                    'id' => $invite->id,
+                    'user_id' => $invite->user_id,
+                    'nome' => $invite->user->nome,
+                    'email' => $invite->user->email,
+                    'role' => $invite->role,
+                    'created_at' => $invite->created_at->diffForHumans(),
+                ];
+            });
+
         return Inertia::render('Users/Index', [
             'members' => $allMembers,
+            'pendingInvites' => $pendingInvites,
         ]);
     }
 
@@ -43,7 +60,7 @@ class UserController extends Controller
         $workspace = $request->attributes->get('workspace');
         $currentUser = auth()->user();
         
-        // Owner can create admin and gestor, admin can only create gestor
+        // Owner can invite admin and gestor, admin can only invite gestor
         $availableRoles = $currentUser->isOwnerOf($workspace)
             ? ['admin', 'gestor_de_estoque']
             : ['gestor_de_estoque'];
@@ -51,80 +68,6 @@ class UserController extends Controller
         return Inertia::render('Users/Create', [
             'availableRoles' => $availableRoles,
         ]);
-    }
-
-    public function store(Request $request)
-    {
-        $workspace = $request->attributes->get('workspace');
-        $currentUser = auth()->user();
-        
-        $inviteMethod = $request->input('invite_method', 'new');
-        
-        // Validate role based on current user permissions
-        $allowedRoles = $currentUser->isOwnerOf($workspace)
-            ? ['admin', 'gestor_de_estoque']
-            : ['gestor_de_estoque'];
-
-        if ($inviteMethod === 'existing') {
-            // Invite existing user by email
-            $validated = $request->validate([
-                'email' => 'required|string|email|max:255',
-                'role' => ['required', Rule::in($allowedRoles)],
-            ]);
-
-            $user = User::where('email', $validated['email'])->first();
-
-            if (!$user) {
-                return back()->withErrors(['email' => 'Usuário não encontrado. Verifique o email ou crie um novo usuário.']);
-            }
-
-            if ($workspace->hasMember($user)) {
-                return back()->withErrors(['email' => 'Este usuário já é membro deste espaço de trabalho.']);
-            }
-        } else {
-            // Create new user
-            $validated = $request->validate([
-                'nome' => 'required|string|max:255',
-                'email' => 'required|string|email|max:255',
-                'password' => 'required|string|min:8|confirmed',
-                'role' => ['required', Rule::in($allowedRoles)],
-            ]);
-
-            // Check if email already exists
-            $existingUser = User::where('email', $validated['email'])->first();
-            
-            if ($existingUser) {
-                if ($workspace->hasMember($existingUser)) {
-                    return back()->withErrors(['email' => 'Este usuário já é membro deste espaço de trabalho.']);
-                }
-                $user = $existingUser;
-            } else {
-                $user = User::create([
-                    'nome' => $validated['nome'],
-                    'email' => $validated['email'],
-                    'password' => Hash::make($validated['password']),
-                    'active' => true,
-                ]);
-            }
-        }
-
-        // Prevent non-owner from creating admin users
-        if (!$currentUser->isOwnerOf($workspace) && $validated['role'] === 'admin') {
-            abort(403, 'Você não tem permissão para criar usuários administradores.');
-        }
-
-        // Add user to workspace
-        $workspace->members()->attach($user->id, [
-            'role' => $validated['role'],
-            'active' => true,
-        ]);
-
-        Log::registrar($currentUser->id, 'create', 'workspace_users', [
-            'user_id' => $user->id,
-            'role' => $validated['role'],
-        ], $workspace->id);
-
-        return redirect()->route('users.index')->with('success', 'Membro adicionado com sucesso!');
     }
 
     public function edit(Request $request, User $user)
@@ -267,5 +210,27 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', 
             $newStatus ? 'Usuário ativado com sucesso!' : 'Usuário desativado com sucesso!'
         );
+    }
+
+    /**
+     * Cancel a pending invitation
+     */
+    public function cancelInvite(Request $request, WorkspaceInvitation $invitation)
+    {
+        $workspace = $request->attributes->get('workspace');
+        $currentUser = auth()->user();
+
+        if ($invitation->workspace_id !== $workspace->id) {
+            abort(404);
+        }
+
+        // Only owner or the inviter can cancel
+        if (!$currentUser->isOwnerOf($workspace) && $invitation->invited_by !== $currentUser->id) {
+            abort(403, 'Você não tem permissão para cancelar este convite.');
+        }
+
+        $invitation->delete();
+
+        return redirect()->route('users.index')->with('success', 'Convite cancelado.');
     }
 }

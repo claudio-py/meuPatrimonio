@@ -8,10 +8,11 @@ A **Multi-Tenant Property/Inventory Management Platform** where users can self-r
 ## 🏗️ Architecture
 
 ### Multi-Tenancy Model
-- **Self-registration**: Users register and automatically create their own workspace
+- **Self-registration only**: Users must register themselves - nobody can create accounts for others
 - **Workspace isolation**: All data (items, categories, brands, logs) is scoped per workspace
 - **User can belong to multiple workspaces** with different roles in each
 - **Workspace owner** is the super admin of that workspace
+- **Invitation system**: Workspace admins can only invite existing platform users
 
 ---
 
@@ -26,22 +27,34 @@ A **Multi-Tenant Property/Inventory Management Platform** where users can self-r
 ### 2. **Workspace-Based User Roles & Hierarchy**
 | Role | Description | Permissions |
 |------|-------------|-------------|
-| `owner` | Workspace creator | Full access, can create admin & gestor users, access logs, delete workspace |
-| `admin` | Administrator | Can create only gestor users, access logs, cannot manage admins |
+| `owner` | Workspace creator | Full access, can invite admin & gestor users, access logs, delete workspace |
+| `admin` | Administrator | Can invite only gestor users, access logs, cannot manage admins |
 | `gestor_de_estoque` | Stock manager | Main app functionality only (items, categories, brands) |
 
 ### 3. **User & Workspace Management Rules**
-- **Public registration enabled** - Creates user + workspace
+- **Public registration enabled** - Creates user + workspace (self-registration only)
+- **No account creation by others** - Users must self-register, then can be invited
 - **No account deletion** - Accounts can only be deactivated
+- **Invitation-based team building**:
+  - Owner/Admin searches existing users by email
+  - Sends invitation with role assignment
+  - Invited user sees notification bell with pending invitations
+  - User can accept or decline invitations
 - **Hierarchical control per workspace**:
-  - Owner can: create/edit admins and gestores, activate/deactivate anyone (except self)
-  - Admin can: create/edit only gestores, activate/deactivate only gestores
+  - Owner can: invite/edit admins and gestores, activate/deactivate anyone (except self)
+  - Admin can: invite/edit only gestores, activate/deactivate only gestores
   - Gestor: cannot manage users
 - **Inactive workspace members cannot access that workspace**
-- **Users can be invited to existing workspaces by email**
 
-### 4. **Audit/Logging System**
-- Track ALL user actions (login, logout, create, update, delete, activate, deactivate)
+### 4. **Invitation System**
+- Real-time email search when inviting (autocomplete after 3 chars)
+- Pending invitations shown in Users page
+- Notification bell in navigation showing pending invite count
+- Dedicated page for users to manage their invitations
+- Invitations can be accepted, declined, or cancelled
+
+### 5. **Audit/Logging System**
+- Track ALL user actions (login, logout, create, update, delete, activate, deactivate, invite, accept_invite)
 - Logs are scoped per workspace
 - Log table with:
   - `action_type` - what happened
@@ -50,7 +63,7 @@ A **Multi-Tenant Property/Inventory Management Platform** where users can self-r
 - `created_by` / `updated_by` on all major tables
 - Only `owner` and `admin` can access logs
 
-### 5. **Soft Delete**
+### 6. **Soft Delete**
 - Use `deleted_at` for logical deletion (data preservation)
 
 ---
@@ -101,6 +114,24 @@ CREATE TABLE workspace_user (
     UNIQUE (workspace_id, user_id),
     FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Workspace invitations (pending team invites)
+CREATE TABLE workspace_invitations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    workspace_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    invited_by INTEGER NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'gestor_de_estoque'
+        CHECK (role IN ('admin', 'gestor_de_estoque')),
+    status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'accepted', 'declined')),
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    UNIQUE (workspace_id, user_id, status),
+    FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (invited_by) REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- Centralized action logging (per workspace)
@@ -193,16 +224,17 @@ CREATE TABLE item_categoria (
 ### Backend (Laravel 12)
 | Component | Status |
 |-----------|--------|
-| Migrations (10 tables) | ✅ Created |
-| Models (6 models) | ✅ Created |
-| Controllers (6 controllers) | ✅ Created |
+| Migrations (11 tables) | ✅ Created |
+| Models (7 models incl. WorkspaceInvitation) | ✅ Created |
+| Controllers (7 controllers incl. InvitationController) | ✅ Created |
 | Routes with workspace context | ✅ Configured |
 | WorkspaceMiddleware | ✅ Created |
 | AdminMiddleware | ✅ Updated |
 | Database Seeder | ✅ Updated |
 | Login/Logout Logging | ✅ Implemented |
 | Inactive user login block | ✅ Implemented |
-| HandleInertiaRequests (workspace sharing) | ✅ Updated |
+| HandleInertiaRequests (workspace + invites sharing) | ✅ Updated |
+| User search API for invitations | ✅ Implemented |
 
 ### Frontend (React + Inertia)
 | Component | Status |
@@ -213,11 +245,15 @@ CREATE TABLE item_categoria (
 | Categorias CRUD | ✅ Complete |
 | Marcas CRUD | ✅ Complete |
 | Items CRUD | ✅ Complete |
-| Users/Members CRUD | ✅ Complete |
+| Users/Members Management | ✅ Complete |
+| Invitation System (realtime search) | ✅ Complete |
+| Notification Bell (pending invites count) | ✅ Complete |
+| Invitations Page (accept/decline) | ✅ Complete |
 | Admin Logs | ✅ Complete |
 | Profile (no delete) | ✅ Complete |
 | Dark Theme | ✅ Default with toggle |
 | Registration with workspace | ✅ Complete |
+| Flash Messages | ✅ Complete |
 
 ---
 
@@ -260,6 +296,7 @@ php artisan serve
 ### Controllers
 - `WorkspaceController.php` - Workspace management and switching
 - `UserController.php` - Workspace member management
+- `InvitationController.php` - User search, send/accept/decline invitations
 - `CategoriaController.php` - Categories CRUD (workspace-scoped)
 - `MarcaController.php` - Brands CRUD (workspace-scoped)
 - `ItemController.php` - Items CRUD (workspace-scoped)
@@ -267,6 +304,7 @@ php artisan serve
 
 ### Models
 - `Workspace.php` - owner(), members(), hasMember(), getMemberRole()
+- `WorkspaceInvitation.php` - accept(), decline(), isPending()
 - `User.php` - allWorkspaces(), getRoleInWorkspace(), isOwnerOf(), canManageUsers()
 - `Log.php` - with static registrar() method (workspace-aware)
 - `Marca.php`, `Categoria.php`, `Item.php` - with workspace relationship
@@ -274,10 +312,12 @@ php artisan serve
 ### Middleware
 - `WorkspaceMiddleware.php` - Sets workspace context from session
 - `AdminMiddleware.php` - Checks workspace-based permissions
+- `HandleInertiaRequests.php` - Shares workspace, workspaces, pendingInvitationsCount
 
 ### React Pages
 - `resources/js/Pages/Workspaces/` - Workspace management
-- `resources/js/Pages/Users/` - Workspace member management
+- `resources/js/Pages/Users/` - Workspace member management with realtime search
+- `resources/js/Pages/Invitations/` - Accept/decline pending invitations
 - `resources/js/Pages/Categorias/` - Categories
 - `resources/js/Pages/Marcas/` - Brands
 - `resources/js/Pages/Items/` - Items
@@ -304,11 +344,15 @@ php artisan serve
 3. Session updated with new current_workspace_id
 4. User redirected to dashboard
 
-### Adding Workspace Member Flow
-1. Owner/Admin goes to Users page
-2. Chooses "Create new" or "Invite existing"
-3. For new: creates user + adds to workspace
-4. For existing: looks up by email + adds to workspace
+### Invitation Flow (Adding Team Members)
+1. Owner/Admin goes to Users page > "Convidar Membro"
+2. Searches for existing user by email (realtime autocomplete)
+3. Selects user and assigns role (admin or gestor)
+4. Sends invitation
+5. Invited user sees notification bell with count
+6. Clicks bell to go to Invitations page
+7. Accepts or declines invitation
+8. If accepted, user is added to workspace with assigned role
 
 ---
 

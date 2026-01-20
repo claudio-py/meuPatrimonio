@@ -7,6 +7,7 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\AdminLogController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkspaceController;
+use App\Http\Controllers\InvitationController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -28,6 +29,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/workspaces/{workspace}/edit', [WorkspaceController::class, 'edit'])->name('workspaces.edit');
     Route::put('/workspaces/{workspace}', [WorkspaceController::class, 'update'])->name('workspaces.update');
     Route::post('/workspaces/{workspace}/switch', [WorkspaceController::class, 'switch'])->name('workspaces.switch');
+
+    // Invitations (user-level, not workspace-specific)
+    Route::get('/invitations', [InvitationController::class, 'pending'])->name('invitations.index');
+    Route::post('/invitations/{invitation}/accept', [InvitationController::class, 'accept'])->name('invitations.accept');
+    Route::post('/invitations/{invitation}/decline', [InvitationController::class, 'decline'])->name('invitations.decline');
+    Route::get('/invitations/count', [InvitationController::class, 'count'])->name('invitations.count');
 });
 
 // Routes that require workspace context
@@ -52,11 +59,15 @@ Route::middleware(['auth', 'workspace'])->group(function () {
     Route::middleware('admin')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
-        Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
         Route::post('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+        
+        // Invitation management within workspace
+        Route::get('/users/search', [InvitationController::class, 'searchUsers'])->name('users.search');
+        Route::post('/users/invite', [InvitationController::class, 'invite'])->name('users.invite');
+        Route::delete('/invitations/{invitation}/cancel', [UserController::class, 'cancelInvite'])->name('invitations.cancel');
     });
 
     // Admin routes (logs)

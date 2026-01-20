@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -32,6 +33,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $workspace = null;
+        $pendingInvitationsCount = 0;
 
         if ($user) {
             // Get workspace from session or user's first workspace
@@ -50,6 +52,11 @@ class HandleInertiaRequests extends Middleware
                     session(['current_workspace_id' => $workspace->id]);
                 }
             }
+
+            // Get pending invitations count
+            $pendingInvitationsCount = WorkspaceInvitation::where('user_id', $user->id)
+                ->where('status', 'pending')
+                ->count();
         }
 
         return [
@@ -74,6 +81,11 @@ class HandleInertiaRequests extends Middleware
                     'role' => $user->getRoleInWorkspace($ws),
                 ];
             }) : [],
+            'pendingInvitationsCount' => $pendingInvitationsCount,
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
         ];
     }
 }
